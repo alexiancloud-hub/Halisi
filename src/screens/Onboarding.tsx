@@ -19,21 +19,29 @@ const FEATURES: { icon: IconName; label: string }[] = [
   { icon: 'people-outline', label: 'Accompagnement personnalisé' },
 ];
 
-// Réglage du premier écran : la photo occupe le haut de l'écran jusqu'à cette hauteur (0 à 1)
-const PHOTO_END = 0.66;
+// Cadrage de la photo : elle occupe cette part de la hauteur de l'écran (comme sur la maquette)
+const PHOTO_SHARE = 0.76;
 
-/** Premier écran, positions et courbes mesurées sur la maquette (fractions de la largeur w et de la hauteur h). */
+/** Premier écran. Courbes, couleurs et positions mesurées sur la maquette (fractions de la largeur w et de la hauteur h). */
 function SplashPage({ w, h }: { w: number; h: number }) {
   const X = (f: number) => (f * w).toFixed(1);
   const Y = (f: number) => (f * h).toFixed(1);
-  const photoH = h * PHOTO_END;
 
-  const leftWave = `M0 ${Y(0.53)} C ${X(0.12)} ${Y(0.545)}, ${X(0.28)} ${Y(0.62)}, ${X(0.47)} ${Y(0.705)}`;
-  const rightWave = `M${w} ${Y(0.545)} C ${X(0.9)} ${Y(0.55)}, ${X(0.74)} ${Y(0.6)}, ${X(0.62)} ${Y(0.665)} C ${X(0.56)} ${Y(0.69)}, ${X(0.5)} ${Y(0.705)}, ${X(0.47)} ${Y(0.707)}`;
-  const band = `M0 ${Y(0.6)} C ${X(0.25)} ${Y(0.64)}, ${X(0.42)} ${Y(0.76)}, ${X(0.7)} ${Y(0.75)} C ${X(0.85)} ${Y(0.745)}, ${X(0.95)} ${Y(0.7)}, ${w} ${Y(0.66)} L${w} ${Y(0.9)} L0 ${Y(0.9)} Z`;
-  const ribbon1 = `M0 ${Y(0.863)} C ${X(0.2)} ${Y(0.885)}, ${X(0.4)} ${Y(0.935)}, ${X(0.55)} ${Y(0.937)} C ${X(0.75)} ${Y(0.94)}, ${X(0.9)} ${Y(0.9)}, ${w} ${Y(0.882)} L${w} ${h} L0 ${h} Z`;
-  const ribbon2 = `M${X(0.42)} ${h} C ${X(0.58)} ${Y(0.985)}, ${X(0.82)} ${Y(0.968)}, ${w} ${Y(0.935)} L${w} ${h} Z`;
-  const white = `M0 ${Y(0.908)} C ${X(0.2)} ${Y(0.935)}, ${X(0.42)} ${Y(0.975)}, ${X(0.62)} ${h} L0 ${h} Z`;
+  // Photo 2:3 (1024x1536), collée en haut, centrée, jamais déformée
+  const photoW = Math.max(w, (PHOTO_SHARE * h) / 1.5);
+  const photoH = photoW * 1.5;
+
+  // Bandes bleues translucides derrière le logo : une à gauche qui descend, une à droite qui remonte
+  const leftBand = `M0 ${Y(0.535)} C ${X(0.12)} ${Y(0.58)}, ${X(0.28)} ${Y(0.66)}, ${X(0.42)} ${Y(0.705)} C ${X(0.3)} ${Y(0.715)}, ${X(0.12)} ${Y(0.675)}, 0 ${Y(0.628)} Z`;
+  const rightBand = `M${w} ${Y(0.55)} C ${X(0.88)} ${Y(0.575)}, ${X(0.7)} ${Y(0.63)}, ${X(0.52)} ${Y(0.7)} C ${X(0.62)} ${Y(0.712)}, ${X(0.84)} ${Y(0.69)}, ${w} ${Y(0.637)} Z`;
+  const leftBand2 = `M0 ${Y(0.648)} C ${X(0.1)} ${Y(0.685)}, ${X(0.22)} ${Y(0.725)}, ${X(0.36)} ${Y(0.745)} C ${X(0.24)} ${Y(0.755)}, ${X(0.1)} ${Y(0.725)}, 0 ${Y(0.7)} Z`;
+  const rightBand2 = `M${w} ${Y(0.66)} C ${X(0.85)} ${Y(0.69)}, ${X(0.7)} ${Y(0.73)}, ${X(0.56)} ${Y(0.752)} C ${X(0.7)} ${Y(0.762)}, ${X(0.88)} ${Y(0.742)}, ${w} ${Y(0.722)} Z`;
+
+  // Rubans du bas : grande courbe « sourire », bande intermédiaire, coin turquoise et coin blanc
+  const ribbon1 = `M0 ${Y(0.865)} C ${X(0.22)} ${Y(0.898)}, ${X(0.45)} ${Y(0.95)}, ${X(0.7)} ${Y(0.953)} C ${X(0.82)} ${Y(0.955)}, ${X(0.93)} ${Y(0.92)}, ${w} ${Y(0.882)} L${w} ${h} L0 ${h} Z`;
+  const ribbon2 = `M0 ${Y(0.905)} C ${X(0.2)} ${Y(0.925)}, ${X(0.42)} ${Y(0.968)}, ${X(0.65)} ${Y(0.978)} C ${X(0.8)} ${Y(0.984)}, ${X(0.92)} ${Y(0.96)}, ${w} ${Y(0.935)} L${w} ${h} L0 ${h} Z`;
+  const ribbon3 = `M${X(0.45)} ${h} C ${X(0.6)} ${Y(0.992)}, ${X(0.82)} ${Y(0.975)}, ${w} ${Y(0.95)} L${w} ${h} Z`;
+  const white = `M0 ${Y(0.908)} C ${X(0.2)} ${Y(0.93)}, ${X(0.4)} ${Y(0.965)}, ${X(0.58)} ${h} L0 ${h} Z`;
 
   // Un élément centré à la hauteur yc (fraction de h)
   const At = ({ yc, hh, children }: { yc: number; hh: number; children: React.ReactNode }) => (
@@ -43,44 +51,61 @@ function SplashPage({ w, h }: { w: number; h: number }) {
   );
 
   return (
-    <View style={{ width: w, height: h, backgroundColor: '#031A5C' }}>
-      <Image source={require('../../assets/images/splash-woman.jpg')} style={{ position: 'absolute', top: 0, left: 0, width: w, height: photoH }} resizeMode="cover" />
-
-      {/* dégradé bleu qui prend le relais de la photo (opaque avant la fin de la photo) */}
-      <LinearGradient
-        colors={['rgba(14,72,205,0)', 'rgba(14,72,205,0.62)', '#0A3AAE', '#04246F', '#021348']}
-        locations={[0, 0.12, 0.27, 0.6, 1]}
-        style={{ position: 'absolute', left: 0, right: 0, top: h * 0.52, bottom: 0 }}
+    <View style={{ width: w, height: h, backgroundColor: '#021348' }}>
+      <Image
+        source={require('../../assets/images/splash-woman.jpg')}
+        style={{ position: 'absolute', top: 0, left: (w - photoW) / 2, width: photoW, height: photoH }}
+        resizeMode="cover"
       />
 
-      {/* vagues translucides par-dessus la photo + rubans du bas */}
+      {/* voile bleu progressif : la photo se fond dans le bleu marine (opaque avant la fin de la photo) */}
+      <LinearGradient
+        colors={['rgba(14,72,205,0)', 'rgba(14,72,205,0.66)', '#0B3AA6', '#06277C', '#031A5C', '#021348']}
+        locations={[0, 0.16, 0.3, 0.52, 0.76, 1]}
+        style={{ position: 'absolute', left: 0, right: 0, top: h * 0.5, bottom: 0 }}
+      />
+
       <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
-          <SvgGradient id="lwG" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#1F6FFF" stopOpacity="0.72" />
+          <SvgGradient id="lb" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#1F72FF" stopOpacity="0.95" />
+            <Stop offset="0.55" stopColor="#1250D8" stopOpacity="0.75" />
             <Stop offset="1" stopColor="#0A3FB5" stopOpacity="0" />
           </SvgGradient>
-          <SvgGradient id="rwG" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#1B66F0" stopOpacity="0.62" />
+          <SvgGradient id="rb" x1="1" y1="0" x2="0" y2="0">
+            <Stop offset="0" stopColor="#1F72FF" stopOpacity="0.95" />
+            <Stop offset="0.55" stopColor="#1250D8" stopOpacity="0.75" />
             <Stop offset="1" stopColor="#0A3FB5" stopOpacity="0" />
           </SvgGradient>
-          <SvgGradient id="r1G" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#1B86FF" />
-            <Stop offset="0.5" stopColor="#0A52EA" />
-            <Stop offset="1" stopColor="#2C97FF" />
+          <SvgGradient id="lb2" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#1757D8" stopOpacity="0.6" />
+            <Stop offset="1" stopColor="#0A3FB5" stopOpacity="0" />
           </SvgGradient>
-          <SvgGradient id="r2G" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#2A8CFF" />
-            <Stop offset="1" stopColor="#5CCBFF" />
+          <SvgGradient id="rb2" x1="1" y1="0" x2="0" y2="0">
+            <Stop offset="0" stopColor="#1757D8" stopOpacity="0.6" />
+            <Stop offset="1" stopColor="#0A3FB5" stopOpacity="0" />
+          </SvgGradient>
+          <SvgGradient id="r1" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#17A3FF" />
+            <Stop offset="0.45" stopColor="#0B58F0" />
+            <Stop offset="1" stopColor="#1F78FF" />
+          </SvgGradient>
+          <SvgGradient id="r2" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#1E8CFF" />
+            <Stop offset="1" stopColor="#0E5BEE" />
+          </SvgGradient>
+          <SvgGradient id="r3" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#3AA6FF" />
+            <Stop offset="1" stopColor="#7FD6FF" />
           </SvgGradient>
         </Defs>
-        <Path d={band} fill="rgba(3,26,92,0.35)" />
-        <Path d={`${leftWave} L${X(0.47)} ${Y(0.82)} L0 ${Y(0.82)} Z`} fill="url(#lwG)" />
-        <Path d={`${rightWave} L${X(0.47)} ${Y(0.82)} L${w} ${Y(0.82)} Z`} fill="url(#rwG)" />
-        <Path d={leftWave} stroke="rgba(130,200,255,0.55)" strokeWidth={2} fill="none" />
-        <Path d={rightWave} stroke="rgba(130,200,255,0.45)" strokeWidth={2} fill="none" />
-        <Path d={ribbon1} fill="url(#r1G)" />
-        <Path d={ribbon2} fill="url(#r2G)" />
+        <Path d={leftBand2} fill="url(#lb2)" />
+        <Path d={rightBand2} fill="url(#rb2)" />
+        <Path d={leftBand} fill="url(#lb)" />
+        <Path d={rightBand} fill="url(#rb)" />
+        <Path d={ribbon1} fill="url(#r1)" />
+        <Path d={ribbon2} fill="url(#r2)" opacity={0.85} />
+        <Path d={ribbon3} fill="url(#r3)" />
         <Path d={white} fill="#FFFFFF" />
       </Svg>
 

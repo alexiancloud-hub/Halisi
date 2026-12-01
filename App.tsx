@@ -84,7 +84,7 @@ function Root() {
       </View>
     );
   }
-  const initial: Route = user? { name: 'tabs' } : { name: 'onboarding' };
+  const initial: Route = user || onboarded ? { name: 'tabs' } : { name: 'onboarding' };
   return <Router initial={initial} render={render} />;
 }
 
